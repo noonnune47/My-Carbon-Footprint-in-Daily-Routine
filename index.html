@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>My Carbon Footprint in Daily Routine</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g1:#22c55e;--g2:#16a34a;--gm:#bbf7d0;--gl:#f0fdf4;
+  --p1:#a855f7;--p2:#7c3aed;--pm:#e9d5ff;--pl:#f3e8ff;
+  --pk:#ec4899;--pkl:#fce7f3;--pkm:#fbcfe8;
+  --yl:#fefce8;--ym:#fef08a;--ydk:#92400e;
+  --rd:#b91c1c;--rl:#fee2e2;
+  --c8:#1f2937;--c6:#4b5563;--c4:#9ca3af;--c2:#e5e7eb;--c1:#f3f4f6;
+  --fn:'Nunito',sans-serif;
+  --r8:8px;--r12:12px;--r16:16px;--r20:20px;
+  --sh:0 2px 12px rgba(0,0,0,.08);
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--fn);background:#f0fdf4;background-image:radial-gradient(ellipse at 5% 5%,#d9f99d33,transparent 45%),radial-gradient(ellipse at 95% 95%,#bbf7d033,transparent 45%);min-height:100vh;color:var(--c8);padding:12px 10px 48px}
+.wrap{max-width:860px;margin:0 auto}
+.page{display:none}
+.page.active{display:block}
+.card{background:#fff;border-radius:var(--r20);border:2px solid var(--gm);padding:clamp(16px,4vw,32px);box-shadow:var(--sh);position:relative;overflow:hidden;margin-bottom:8px}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#22c55e,#a855f7,#ec4899,#f59e0b,#22c55e)}
+.ws-title{text-align:center;margin-bottom:16px}
+.ws-title-box{display:inline-block;border:2.5px solid var(--g1);border-radius:var(--r12);padding:7px clamp(14px,4vw,28px);font-weight:800;font-size:clamp(15px,3.5vw,20px);color:var(--c8)}
+.dots{display:flex;justify-content:center;gap:8px;margin-bottom:16px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c2);transition:background .25s}
+.dot.on{background:var(--g1)}
+.dot.done{background:var(--p1)}
+.step-lbl{font-size:11px;color:var(--c4);font-weight:600;margin-right:auto}
+.name-row{display:flex;gap:clamp(8px,3vw,20px);margin-bottom:12px;flex-wrap:wrap}
+.name-field{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;flex:1;min-width:140px}
+.name-input{flex:1;border:none;border-bottom:2px solid var(--c8);font-size:13px;font-family:var(--fn);padding:3px 6px;outline:none;background:transparent;min-width:80px}
+.instr{background:var(--yl);border:1.5px solid var(--ym);border-radius:var(--r8);padding:10px 14px;margin-bottom:12px;font-size:clamp(12px,2.5vw,13px);line-height:1.8;color:var(--c8)}
+.instr strong{color:var(--ydk)}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:12px}
+.act-tbl{width:100%;border-collapse:collapse;font-size:clamp(11px,2.2vw,13px);min-width:340px}
+.act-tbl th{padding:8px 10px;font-weight:700;font-size:clamp(11px,2vw,13px)}
+.act-tbl td{border:1px solid var(--c2);padding:clamp(5px,1.5vw,7px) clamp(5px,1.5vw,9px);vertical-align:middle}
+.cat-hd td{font-weight:700;font-size:clamp(11px,2.2vw,13px);padding:8px 10px;border-bottom:none}
+.c1t td{background:#fffbeb} .c2t td{background:#f0fdf4} .c3t td{background:#fdf4ff} .c4t td{background:#fff0f6} .c5t td{background:#eff6ff}
+.co2c{text-align:right;font-weight:600;color:var(--c6);white-space:nowrap}
+.myc{text-align:center;font-weight:700;color:var(--p1);white-space:nowrap}
+.ctrl-cell{text-align:center;width:36px}
+.ctrl-cell input[type=radio]{accent-color:var(--g1);width:16px;height:16px;cursor:pointer}
+.ctrl-cell input[type=checkbox]{accent-color:#f59e0b;width:16px;height:16px;cursor:pointer}
+.meal-tag{font-size:10px;color:var(--ydk);background:var(--yl);border-radius:5px;padding:2px 7px;margin-left:6px;display:inline-block;vertical-align:middle}
+.total-bar{display:flex;align-items:center;gap:12px;background:var(--gm);border-radius:var(--r12);padding:11px 18px;flex-wrap:wrap}
+.total-lbl{font-size:clamp(12px,2.5vw,14px);font-weight:700;color:var(--g2)}
+.total-val{font-weight:800;font-size:clamp(22px,6vw,28px);color:var(--g2)}
+.blist{list-style:none;padding:0}
+.blist li{display:flex;align-items:center;gap:8px;font-size:clamp(12px,2.5vw,14px);margin-bottom:13px;flex-wrap:wrap}
+.blist li::before{content:'•';color:var(--g1);font-size:20px;line-height:1;flex-shrink:0}
+.blank{display:inline-block;min-width:90px;border-bottom:1.5px solid var(--c8);height:20px;vertical-align:bottom;text-align:center;padding:0 6px}
+.unit{font-size:12px;color:var(--c6)}
+.num-inp{width:120px;border:1.5px solid var(--c2);border-radius:var(--r8);padding:6px 10px;font-size:14px;font-family:var(--fn);background:var(--gl);color:var(--c8);outline:none}
+.num-inp:focus{border-color:var(--g1)}
+.rl{display:inline-flex;align-items:center;gap:5px;font-size:clamp(12px,2.5vw,14px);cursor:pointer;margin-right:12px}
+.rl input{accent-color:var(--g1);width:15px;height:15px}
+.badge{display:inline-block;border-radius:var(--r8);padding:4px 12px;font-size:11px;font-weight:700}
+.badge-ov{background:var(--rl);color:var(--rd)}
+.badge-ok{background:var(--gm);color:var(--g2)}
+.sh-tbl{width:100%;border-collapse:collapse;font-size:clamp(11px,2vw,13px);min-width:420px}
+.sh-tbl th{background:var(--pm);color:var(--p2);font-weight:700;padding:8px 9px;border:1px solid #c084fc;text-align:center;line-height:1.35}
+.sh-tbl td{border:1px solid var(--c2);padding:7px 7px;vertical-align:middle;text-align:center}
+.sh-tbl .tr-row td{background:var(--pm);font-weight:700;color:var(--p2)}
+.csel{width:100%;border:1px solid var(--c2);border-radius:6px;padding:5px 5px;font-size:clamp(11px,2vw,12px);font-family:var(--fn);background:#faf5ff;color:var(--c8);cursor:pointer;outline:none}
+.csel:focus{border-color:var(--p1)}
+.csel:disabled{background:var(--c1);cursor:default}
+.pledge-box{background:var(--pkl);border:2px solid var(--pkm);border-radius:var(--r16);padding:16px 18px;margin-top:14px}
+.pledge-hd{font-weight:800;font-size:15px;color:#be185d;margin-bottom:12px}
+.pledge-ln{font-size:clamp(13px,2.5vw,14px);line-height:2.4;color:var(--c8)}
+.pledge-sel{border:none;border-bottom:2px solid var(--pk);background:transparent;font-size:clamp(13px,2.5vw,14px);font-family:var(--fn);color:#be185d;font-weight:700;cursor:pointer;padding:2px 4px;outline:none;min-width:150px;max-width:100%}
+.pledge-ta{border:none;border-bottom:2px solid var(--pk);background:transparent;font-size:clamp(13px,2.5vw,14px);font-family:var(--fn);color:var(--c8);padding:2px 4px;outline:none;width:100%;resize:none;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:clamp(8px,2vw,10px) clamp(14px,3vw,22px);border-radius:var(--r12);font-family:var(--fn);font-weight:700;font-size:clamp(13px,2.5vw,14px);cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+.btn-out{background:#fff;border:1.5px solid var(--c2);color:var(--c6)}
+.btn-out:hover{border-color:var(--g1);color:var(--g2)}
+.btn-grn{background:var(--g1);color:#fff;box-shadow:0 2px 8px rgba(34,197,94,.3)}
+.btn-grn:hover{background:var(--g2)}
+.btn-prp{background:var(--p1);color:#fff;box-shadow:0 2px 8px rgba(168,85,247,.3)}
+.btn-prp:hover{background:var(--p2)}
+.btn-lg{padding:clamp(10px,2.5vw,13px) clamp(20px,5vw,32px);font-size:clamp(14px,3vw,16px);border-radius:var(--r16)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.nav{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--c1);flex-wrap:wrap}
+.lock-card{text-align:center;padding:clamp(20px,5vw,36px) 16px}
+.lock-icon{font-size:clamp(40px,10vw,56px);display:block;margin-bottom:12px}
+.lock-ttl{font-weight:800;font-size:clamp(17px,4vw,21px);margin-bottom:6px}
+.lock-sub{font-size:clamp(12px,2.5vw,14px);color:var(--c6);margin-bottom:22px;line-height:1.7}
+.pw-inp{border:2px solid var(--c2);border-radius:var(--r12);padding:11px 18px;font-size:clamp(16px,4vw,20px);font-family:var(--fn);font-weight:700;letter-spacing:5px;text-align:center;outline:none;width:min(220px,70vw);transition:border-color .2s;background:var(--gl);display:block;margin:0 auto}
+.pw-inp:focus{border-color:var(--g1)}
+.pw-err{color:var(--rd);font-size:13px;margin-top:10px;font-weight:600;display:none;min-height:18px}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.shk{animation:shake .4s}
+.land-hero{background:linear-gradient(135deg,#f0fdf4,#fdf4ff);border-radius:var(--r16);padding:clamp(20px,5vw,36px) clamp(16px,4vw,28px);text-align:center;margin-bottom:18px}
+.land-ttl{font-weight:800;font-size:clamp(18px,5vw,26px);margin-bottom:8px}
+.land-sub{font-size:clamp(12px,2.5vw,14px);color:var(--c6);line-height:1.7;max-width:440px;margin:0 auto 22px}
+.steps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.step-box{border-radius:var(--r12);padding:12px 8px;text-align:center}
+.step-box .si{font-size:clamp(18px,4vw,22px);margin-bottom:4px}
+.step-box .sn{font-size:clamp(10px,2vw,12px);font-weight:700;margin-bottom:2px}
+.step-box .sd{font-size:clamp(10px,2vw,11px);color:var(--c6)}
+.comp-card{text-align:center;padding:clamp(20px,5vw,32px) 16px}
+.comp-icon{font-size:clamp(40px,10vw,56px);display:block;margin-bottom:12px}
+.comp-ttl{font-weight:800;font-size:clamp(17px,4vw,22px);margin-bottom:18px}
+.metric-box{background:var(--gm);border-radius:var(--r12);padding:14px;text-align:center;margin:10px 0}
+.metric-big{font-weight:800;font-size:clamp(26px,7vw,34px);color:var(--g2)}
+.metric-lbl{font-size:clamp(11px,2.5vw,13px);color:var(--c6);margin-top:2px}
+.pledge-final{background:var(--pkl);border:1.5px solid var(--pkm);border-radius:var(--r12);padding:14px 18px;font-size:clamp(12px,2.5vw,14px);line-height:1.9;text-align:left;margin-top:14px}
+.sheet-msg{font-size:13px;margin-top:10px;padding:8px 14px;border-radius:var(--r8);display:inline-block}
+.sec-hd{font-weight:800;font-size:clamp(14px,3vw,16px);margin-bottom:10px}
+.sh-sum{background:var(--gm);border-radius:var(--r12);padding:12px 16px;text-align:center;margin-top:12px}
+
+/* DASHBOARD STYLES */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.dash-card{background:var(--gl);border:2px solid var(--g1);border-radius:var(--r12);padding:16px;text-align:center}
+.dash-val{font-size:28px;font-weight:800;color:var(--g2)}
+.dash-lbl{font-size:12px;color:var(--c6);font-weight:700}
+.dash-tbl{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.dash-tbl th{background:var(--c1);padding:10px;font-weight:700}
+.dash-tbl td{padding:10px;border-bottom:1px solid var(--c2)}
+@media(max-width:480px){
+  body{padding:8px 6px 40px}
+  .card{padding:14px 12px;border-radius:var(--r16)}
+  .nav{gap:6px}
+  .btn{padding:8px 12px;font-size:12px}
+  .dash-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="p0" class="page active">
+<div class="card">
+  <div class="ws-title"><div class="ws-title-box">My Carbon Footprint in Daily Routine</div></div>
+  <div class="land-hero">
+    <span style="font-size:clamp(40px,10vw,52px);display:block;margin-bottom:10px">🌍</span>
+    <div class="land-ttl">How much CO₂ do you produce each day?</div>
+    <div class="land-sub">Track your carbon footprint, compare it with standard values, and redesign your lifestyle for a better planet.</div>
+    <button class="btn btn-grn btn-lg" onclick="goPage('p1')">🌱 Start Worksheet</button>
+  </div>
+  <div class="steps-grid">
+    <div class="step-box" style="background:#fffbeb"><div class="si">📊</div><div class="sn" style="color:#92400e">Step 1</div><div class="sd">Calculate Footprint</div></div>
+    <div class="step-box" style="background:#f0fdf4"><div class="si">🔑</div><div class="sn" style="color:var(--g2)">Password</div><div class="sd">Unlock next steps</div></div>
+    <div class="step-box" style="background:#eff6ff"><div class="si">⚖️</div><div class="sn" style="color:#1e40af">Step 2</div><div class="sd">Compare Standards</div></div>
+    <div class="step-box" style="background:var(--pl)"><div class="si">♻️</div><div class="sn" style="color:var(--p2)">Step 3</div><div class="sd">Redesign Routine</div></div>
+    <div class="step-box" style="background:var(--pkl)"><div class="si">✍️</div><div class="sn" style="color:#be185d">Step 4</div><div class="sd">Make a Pledge</div></div>
+  </div>
+  <div style="text-align:center;margin-top:20px;">
+    <button class="btn btn-out" onclick="goPage('p6')">📊 View Class Dashboard</button>
+  </div>
+</div>
+</div>
+
+<div id="p1" class="page">
+<div class="card">
+  <div class="ws-title"><div class="ws-title-box">My Carbon Footprint in Daily Routine</div></div>
+  <div class="dots"><div class="dot on"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  <div class="name-row">
+    <div class="name-field">Name <input class="name-input" id="s-name" type="text" placeholder="_______________"></div>
+    <div class="name-field">Nickname <input class="name-input" id="s-nick" type="text" placeholder="_______"></div>
+  </div>
+  <div class="instr">
+    <strong>(1) Choose (✓)</strong> one activity in each category that best matches your day &nbsp;
+    <strong>(2) Meals</strong> — You can choose <strong style="color:#b45309">more than 1 option</strong> &nbsp;
+    <strong>(3) Add</strong> them together to get your total Carbon Footprint
+  </div>
+  <div class="tbl-wrap">
+    <table class="act-tbl">
+      <colgroup><col style="width:36px"><col><col style="width:90px"><col style="width:80px"></colgroup>
+      <thead><tr style="background:var(--gm)">
+        <th></th>
+        <th style="color:var(--g2);text-align:left">The option</th>
+        <th style="color:var(--g2);text-align:right">Carbon value<br>(gCO₂e)</th>
+        <th style="color:var(--g2);text-align:center">My Carbon<br>(gCO₂e)</th>
+      </tr></thead>
+      <tbody id="act-body"></tbody>
+    </table>
+  </div>
+  <div class="total-bar">
+    <span class="total-lbl">My Total Carbon Footprint Today:</span>
+    <span class="total-val" id="total-val">0</span>
+    <span style="font-size:14px;font-weight:600;color:var(--g2)">gCO₂e</span>
+  </div>
+  <div class="nav">
+    <span class="step-lbl">Step 1 of 4</span>
+    <button class="btn btn-out" onclick="goPage('p0')">← Back</button>
+    <button class="btn btn-grn" onclick="goPage('p_pw')">Finished → Enter Password</button>  
+  </div>
+</div>
+</div>
+
+<div id="p_pw" class="page">
+<div class="card">
+  <div class="ws-title"><div class="ws-title-box">My Carbon Footprint in Daily Routine</div></div>
+  <div class="lock-card">
+    <span class="lock-icon">🔑</span>
+    <div class="lock-ttl">Enter Teacher's Password</div>
+    <div class="lock-sub">Your teacher will provide the password after completing the first section.<br>Please enter it to proceed to pages 2–4.</div>
+    <input class="pw-inp" id="pw-inp" type="password" placeholder="••••••" maxlength="20"
+      onkeydown="if(event.key==='Enter')checkPW()">
+    <div class="pw-err" id="pw-err">❌ Incorrect password. Please try again.</div>
+    <br>
+    <button class="btn btn-grn btn-lg" onclick="checkPW()" style="margin-top:14px">Unlock 🔓</button>
+    <br>
+    <button class="btn btn-out" onclick="goPage('p1')" style="margin-top:12px;font-size:12px">← Back to edit Page 1</button>
+  </div>
+</div>
+</div>
+
+<div id="p2" class="page">
+<div class="card">
+  <div class="ws-title"><div class="ws-title-box">My Carbon Footprint in Daily Routine</div></div>
+  <div class="dots"><div class="dot done"></div><div class="dot on"></div><div class="dot"></div><div class="dot"></div></div>
+  <div class="sec-hd">Compare with the Standard</div>
+  <ul class="blist">
+    <li>
+      Recommended daily carbon footprint per person ≈
+      <input class="num-inp" type="number" id="rec-inp" placeholder="e.g. 6849" min="0" oninput="updateStatus()">
+      <span class="unit">gCO₂e</span>
+    </li>
+    <li>
+      My carbon footprint today =
+      <span class="blank"><span id="my-fp" style="color:var(--p1);font-weight:700">—</span></span>
+      <span class="unit">gCO₂e</span>
+    </li>
+    <li style="flex-direction:column;align-items:flex-start;gap:6px">
+      <span>My carbon footprint is:</span>
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px">
+        <label class="rl"><input type="radio" name="st" value="within" onchange="updateStatus()"> Within the limit</label>
+        <label class="rl"><input type="radio" name="st" value="over" onchange="updateStatus()"> Over the limit by</label>
+        <span id="ov-inline" style="font-size:14px;display:none"><span id="ov-amt" style="color:var(--rd);font-weight:700"></span> gCO₂e</span>
+      </div>
+      <div id="st-badge"></div>
+    </li>
+  </ul>
+  <div class="nav">
+    <span class="step-lbl">Step 2 of 4</span>
+    <button class="btn btn-out" onclick="goPage('p1')">← Back</button>
+    <button class="btn btn-grn" onclick="goPage('p3');buildShift()">Next: Redesign →</button>
+  </div>
+</div>
+</div>
+
+<div id="p3" class="page">
+<div class="card">
+  <div class="ws-title"><div class="ws-title-box">My Carbon Footprint in Daily Routine</div></div>
+  <div class="dots"><div class="dot done"></div><div class="dot done"></div><div class="dot on"></div><div class="dot"></div></div>
+  <div class="sec-hd">My Carbon Shift — Redesign Your Daily Routine</div>
+  <p style="font-size:clamp(12px,2.5vw,13px);color:var(--c6);margin-bottom:10px">If your carbon footprint exceeds the standard, choose to change <strong style="color:#e11d48">at least 2 habits</strong> (maximum 3).</p>
+  <div class="tbl-wrap">
+    <table class="sh-tbl">
+      <thead><tr>
+        <th style="width:25%">Old Habit</th>
+        <th style="width:15%">Old Carbon<br>(gCO₂e)</th>
+        <th style="width:30%">New Habit to Replace It</th>
+        <th style="width:15%">New Carbon<br>(gCO₂e)</th>
+        <th style="width:13%">Carbon<br>Reduced</th>
+      </tr></thead>
+      <tbody id="sh-body"></tbody>
+      <tfoot><tr class="tr-row">
+        <td colspan="2"></td><td>Total Carbon Reduced</td><td></td>
+        <td id="total-red">0</td>
+      </tr></tfoot>
+    </table>
+  </div>
+  <div id="sh-sum"></div>
+  <div class="nav">
+    <span class="step-lbl">Step 3 of 4</span>
+    <button class="btn btn-out" onclick="goPage('p2')">← Back</button>    <button class="btn btn-prp" onclick="goPage('p4');buildPledge()">Next: My Pledge →</button>
+  </div>
+</div>
+</div>
+
+<div id="p4" class="page">
+<div class="card">
+  <div class="ws-title"><div class="ws-title-box">My Carbon Footprint in Daily Routine</div></div>
+  <div class="dots"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot on"></div></div>
+  <div class="pledge-box">
+    <div class="pledge-hd">✍️ My Carbon Pledge</div>
+    <div class="pledge-ln">
+      "I will shift from
+      <select class="pledge-sel" id="pl-from" onchange="updPlFrom()"><option value="">— Select old habit —</option></select>
+      &nbsp;to&nbsp;
+      <select class="pledge-sel" id="pl-to"><option value="">— Select new habit —</option></select>
+    </div>
+    <div class="pledge-ln" style="margin-top:4px">
+      because&nbsp;
+      <textarea class="pledge-ta" id="pl-why" rows="2" placeholder="Write your reason..."></textarea>
+      "
+    </div>
+  </div>
+  <div class="nav">
+    <span class="step-lbl">Step 4 of 4</span>
+    <button class="btn btn-out" onclick="goPage('p3')">← Back</button>
+    <button class="btn btn-grn" id="fin-btn" onclick="submitAll()">Finish &amp; Submit ✓</button>
+  </div>
+  <div id="sub-msg" style="font-size:13px;margin-top:10px;display:none;padding:8px 14px;border-radius:var(--r8)"></div>
+</div>
+</div>
+
+<div id="p5" class="page">
+<div class="card">
+  <div class="ws-title"><div class="ws-title-box">My Carbon Footprint in Daily Routine</div></div>
+  <div class="comp-card">
+    <span class="comp-icon">🌱</span>
+    <div class="comp-ttl">Well done! You're making a difference.</div>
+    <div class="metric-box">
+      <div class="metric-lbl">You reduced your carbon footprint by</div>
+      <div class="metric-big" id="fin-red">0</div>
+      <div class="metric-lbl">gCO₂e per day</div>
+    </div>
+    <div class="pledge-final" id="fin-pledge"></div>
+    <div id="fin-sheet" style="margin-top:10px;font-size:13px;font-weight:600"></div>
+    <button class="btn btn-grn" style="margin-top:18px" onclick="goPage('p6')">📊 View Class Dashboard</button>
+    <button class="btn btn-out" style="margin-top:18px" onclick="window.location.reload()">← Start over</button>
+  </div>
+</div>
+</div>
+
+<div id="p6" class="page">
+<div class="card">
+  <div class="ws-title"><div class="ws-title-box">Class Real-Time Dashboard</div></div>
+  
+  <div class="dash-grid">
+    <div class="dash-card">
+      <div class="dash-lbl">Class Average Carbon (gCO₂e)</div>
+      <div class="dash-val" id="dash-avg">0</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-lbl">Total Carbon Reduced (gCO₂e)</div>
+      <div class="dash-val" id="dash-total-red">0</div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="dash-tbl">
+      <thead>
+        <tr>
+          <th>Name (Nickname)</th>
+          <th>Original CO₂</th>
+          <th>Reduced By</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="dash-body">
+        <tr><td colspan="4" style="text-align:center; color:var(--c4)">Waiting for data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="nav">
+    <button class="btn btn-out" onclick="goPage('p0')">← Back to Start</button>
+  </div>
+</div>
+</div>
+
+</div><script>
+// ═══════════════════════════════
+// ⚙️ FIREBASE CONFIG 
+// ═══════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyBP6q-Eb4DA57P1WD98wzXAfGe30gZsK5Y",
+  authDomain: "daily-routine-18a45.firebaseapp.com",
+  projectId: "daily-routine-18a45",
+  storageBucket: "daily-routine-18a45.firebasestorage.app",
+  messagingSenderId: "1003885842833",
+  appId: "1:1003885842833:web:dbd2cec42afa7ddcf38a30",
+  measurementId: "G-SBWPGE9HQ0"
+};
+
+// Initialize Firebase
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+const db = firebase.firestore();
+// ═══════════════════════════════
+
+const PASSWORD  = "carbon";
+
+const CATS = [
+  {
+    id:'transport', icon:'🚗', multi:false,
+    label:'1. Transportation — How did you travel to and from school today?', cls:'c1t',
+    items:[
+      {name:'Private car (petrol - alone)',               co2:1200},
+      {name:'Motorcycle',                                 co2:600},
+      {name:'Public transport',                           co2:400},
+      {name:'Bicycle / Walking',                          co2:0},
+    ]
+  },
+  {
+    id:'meals', icon:'🍽️', multi:true,
+    label:'2. Meals — What did you mostly eat today?', cls:'c2t',
+    items:[
+      {name:'Beef (e.g., Beef BBQ)',                      co2:3000},
+      {name:'Pork (e.g., Moo-Ka-Ta)',                     co2:1600},
+      {name:'Chicken (e.g., Chicken rice)',                co2:900},
+      {name:'Vegetables and fruits',                      co2:500},
+    ]
+  },
+  {
+    id:'ac', icon:'❄️', multi:false,
+    label:'3. Air Conditioning (25°C) — How long did you use the air conditioner today?', cls:'c3t',
+    items:[
+      {name:'More than 8 hours',                          co2:4000},
+      {name:'Around 5–7 hours',                           co2:3000},
+      {name:'Around 1–4 hours',                           co2:1250},
+      {name:'Electric fan only',                          co2:50},
+    ]
+  },
+  {
+    id:'shower', icon:'🚿', multi:false,
+    label:'4. Showering — What type of shower did you take today?', cls:'c4t',
+    items:[
+      {name:'Hot shower (10–15 min)',                     co2:500},
+      {name:'Cold shower (10–15 min)',                    co2:50},
+    ]
+  },
+  {
+    id:'screen', icon:'📱', multi:false,
+    label:'5. Screen Time — How long did you use your phone or electronic devices today?', cls:'c5t',
+    items:[
+      {name:'More than 6 hours',                          co2:360},
+      {name:'Around 3–5 hours',                           co2:240},
+      {name:'Less than 3 hours',                          co2:180},
+    ]
+  }
+];
+
+const NEW_HABIT_POOL = {
+  transport:[
+    {name:'Take a motorcycle taxi / GrabBike',            co2:600},
+    {name:'Take a public bus / Red Truck (Songthaew)',    co2:400},
+    {name:'Take the university EV bus (CMU Purple Bus)',  co2:100},
+    {name:'Walk or ride a bicycle to class',              co2:0},
+  ],
+  meals:[
+    {name:'Eat a pork meal (e.g., Moo-Ka-Ta, Steak)',    co2:1600},
+    {name:'Eat a chicken meal (e.g., Chicken rice)',      co2:900},
+    {name:'Eat a vegetarian/plant-based meal (no meat)', co2:400},
+    {name:'Eat an egg meal (e.g., Omelet with rice)',     co2:300},
+    {name:'Eat local Thai fruit (e.g., Banana, Papaya)', co2:100},
+  ],
+  ac:[
+    {name:'In a private room at 25°C (Around 5–8 hrs)',  co2:3000},
+    {name:'In a private room at 25°C (Around 1–4 hrs)',  co2:1250},
+    {name:'Go to the University Library (sharing AC)',    co2:200},
+    {name:'Use an electric fan',                         co2:50},
+    {name:'Natural breeze under a big tree (Ang Kaew)',  co2:0},
+  ],
+  shower:[
+    {name:'Short hot shower w/ water heater (10–15 min)',co2:500},
+    {name:'Short cold shower (10–15 min)',               co2:50},
+    {name:'Quick cold shower (under 5 min)',             co2:20},
+  ],
+  screen:[
+    {name:'Spend time on screen (Around 3–5 hrs)',       co2:240},
+    {name:'Spend time on screen (Less than 3 hrs)',      co2:180},
+    {name:'Turn off devices, read a book',               co2:0},
+  ],
+};
+
+let myTotal = 0;
+let shiftRows = [{old:null,new:null},{old:null,new:null},{old:null,new:null}];
+
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function checkPW(){
+  const v = document.getElementById('pw-inp').value.trim().toLowerCase();
+  const err = document.getElementById('pw-err');
+  if(v === PASSWORD.toLowerCase()){
+    err.style.display='none';
+    document.getElementById('pw-inp').value='';
+    document.getElementById('my-fp').textContent = myTotal.toLocaleString();
+    goPage('p2');
+  } else {
+    err.style.display='block';
+    const el = document.getElementById('pw-inp');
+    el.classList.remove('shk'); void el.offsetWidth; el.classList.add('shk');
+    setTimeout(()=>el.classList.remove('shk'),400);
+  }
+}
+
+function buildActTable(){
+  const tb = document.getElementById('act-body');
+  tb.innerHTML='';
+  CATS.forEach(cat=>{
+    const htr=document.createElement('tr'); htr.className='cat-hd '+cat.cls;
+    const mTag = cat.multi ? `<span class="meal-tag">☑ Multiple selection allowed</span>` : '';
+    htr.innerHTML=`<td colspan="4">${cat.icon} ${cat.label}${mTag}</td>`;
+    tb.appendChild(htr);
+    cat.items.forEach((item,i)=>{
+      const type = cat.multi?'checkbox':'radio';
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td class="ctrl-cell" style="border:1px solid var(--c2)"><input type="${type}" name="${cat.id}" id="opt-${cat.id}-${i}" value="${i}" onchange="calcTotal()"></td>
+        <td style="border:1px solid var(--c2)">${item.name}</td>
+        <td class="co2c" style="border:1px solid var(--c2)">${item.co2.toLocaleString()}</td>
+        <td class="myc" id="mc-${cat.id}-${i}" style="border:1px solid var(--c2)"></td>`;
+      tb.appendChild(tr);
+    });
+  });
+}
+
+function calcTotal(){
+  CATS.forEach(cat=>cat.items.forEach((_,i)=>{
+    const el=document.getElementById(`mc-${cat.id}-${i}`); if(el)el.textContent='';
+  }));
+  let sum=0;
+  CATS.forEach(cat=>{
+    if(cat.multi){
+      cat.items.forEach((item,i)=>{
+        const cb=document.getElementById(`opt-${cat.id}-${i}`);
+        if(cb&&cb.checked){ sum+=item.co2; const el=document.getElementById(`mc-${cat.id}-${i}`); if(el)el.textContent=item.co2.toLocaleString(); }
+      });
+    } else {
+      const sel=document.querySelector(`input[name="${cat.id}"]:checked`);
+      if(sel){ const i=parseInt(sel.value); sum+=cat.items[i].co2; const el=document.getElementById(`mc-${cat.id}-${i}`); if(el)el.textContent=cat.items[i].co2.toLocaleString(); }
+    }
+  });
+  myTotal=sum; document.getElementById('total-val').textContent=sum.toLocaleString();
+}
+
+function updateStatus(){
+  const rec=parseFloat(document.getElementById('rec-inp').value)||0;
+  const chk=document.querySelector('input[name="st"]:checked');
+  const ovLine=document.getElementById('ov-inline'); const badge=document.getElementById('st-badge');
+  ovLine.style.display='none'; badge.innerHTML='';
+  if(!chk)return;
+  if(chk.value==='over'){
+    const d=Math.max(0,myTotal-rec); document.getElementById('ov-amt').textContent=d.toLocaleString();
+    ovLine.style.display='inline'; badge.innerHTML='<span class="badge badge-ov">⚠️ Over the limit — consider redesigning your habits!</span>';
+  } else { badge.innerHTML='<span class="badge badge-ok">✅ Within the limit — great job!</span>'; }
+}
+
+function buildShift(){
+  const tb=document.getElementById('sh-body'); tb.innerHTML='';
+  shiftRows=[{old:null,new:null},{old:null,new:null},{old:null,new:null}];
+  for(let i=0;i<3;i++){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><select class="csel" id="so-${i}" onchange="onOld(${i})"><option value="">— Select —</option></select></td>
+      <td id="oc-${i}" style="color:var(--rd);font-weight:700"></td>
+      <td><select class="csel" id="sn-${i}" onchange="onNew(${i})" disabled><option value="">— Select —</option></select></td>
+      <td id="nc-${i}" style="color:var(--g2);font-weight:700"></td>
+      <td id="rd-${i}" style="color:#1d4ed8;font-weight:700"></td>`;
+    tb.appendChild(tr);
+  }
+  refreshOld();
+  document.getElementById('total-red').textContent='0';
+  document.getElementById('sh-sum').innerHTML='';
+}
+
+function usedOldKeys(ex){
+  return [0,1,2].filter(i=>i!==ex).map(i=>{ const s=document.getElementById('so-'+i); return s?s.value:''; }).filter(Boolean);
+}
+
+function refreshOld(){
+  for(let i=0;i<3;i++){
+    const sel=document.getElementById('so-'+i); if(!sel)continue;
+    const cur=sel.value; const used=usedOldKeys(i);
+    sel.innerHTML='<option value="">— Select —</option>';
+    CATS.forEach(cat=>cat.items.forEach((item,k)=>{
+      const key=`${cat.id}_${k}`; if(used.includes(key))return;
+      const opt=document.createElement('option'); opt.value=key;
+      opt.textContent=`[${cat.icon}] ${item.name}`; sel.appendChild(opt);
+    }));
+    if(cur)sel.value=cur;
+  }
+}
+
+function onOld(i){
+  refreshOld();
+  const sel=document.getElementById('so-'+i);
+  ['oc-','nc-','rd-'].forEach(p=>{ const e=document.getElementById(p+i); if(e)e.textContent=''; });
+  const nSel=document.getElementById('sn-'+i);
+  nSel.innerHTML='<option value="">— Select —</option>'; nSel.disabled=true;
+  shiftRows[i]={old:null,new:null};
+  if(!sel.value){ calcRed(); return; }
+  const [catId,idxStr]=sel.value.split('_'); const idx=parseInt(idxStr);
+  const cat=CATS.find(c=>c.id===catId); const item=cat.items[idx];
+  document.getElementById('oc-'+i).textContent=item.co2.toLocaleString();
+  shiftRows[i].old={catId,idx,co2:item.co2,name:item.name};
+  nSel.disabled=false;
+  
+  const pool = NEW_HABIT_POOL[catId] || [];
+  const sameNew = cat.items.filter((_,k)=>k!==idx&&cat.items[k].co2<item.co2);
+  const combined = [...pool];
+  sameNew.forEach(a=>{ if(!combined.find(x=>x.name===a.name)) combined.push(a); });
+  
+  combined.filter(a=>a.co2<=item.co2).forEach(a=>{
+    const opt=document.createElement('option'); opt.value=`${catId}::${a.name}::${a.co2}`;
+    opt.textContent=`${a.name} (${a.co2.toLocaleString()} gCO₂e)`; nSel.appendChild(opt);
+  });
+  calcRed();
+}
+
+function onNew(i){
+  const nSel=document.getElementById('sn-'+i);
+  document.getElementById('nc-'+i).textContent=''; document.getElementById('rd-'+i).textContent='';
+  shiftRows[i].new=null;
+  if(!shiftRows[i].old||!nSel.value){ calcRed(); return; }
+  const parts=nSel.value.split('::'); const nCo2=parseInt(parts[2]); const nName=parts[1];
+  document.getElementById('nc-'+i).textContent=nCo2.toLocaleString();
+  shiftRows[i].new={co2:nCo2,name:nName};
+  const diff=Math.max(0,shiftRows[i].old.co2-nCo2);
+  document.getElementById('rd-'+i).textContent=diff.toLocaleString();
+  calcRed();
+}
+
+function calcRed(){
+  let t=0; shiftRows.forEach(r=>{ if(r.old&&r.new)t+=Math.max(0,r.old.co2-r.new.co2); });
+  document.getElementById('total-red').textContent=t.toLocaleString();
+  const el=document.getElementById('sh-sum');
+  el.innerHTML=t>0?`<div class="sh-sum"><div style="font-size:12px;color:var(--c6)">Carbon reduced by</div><div class="metric-big">${t.toLocaleString()}</div><div style="font-size:12px;color:var(--c6)">gCO₂e per day</div></div>`:'';
+  return t;
+}
+
+function buildPledge(){
+  const frm=document.getElementById('pl-from');
+  frm.innerHTML='<option value="">— Select old habit —</option>';
+  CATS.forEach(cat=>cat.items.forEach((a,i)=>{
+    const opt=document.createElement('option'); opt.value=`${cat.id}_${i}`;
+    opt.textContent=`[${cat.icon}] ${a.name}`; frm.appendChild(opt);
+  }));
+  document.getElementById('pl-to').innerHTML='<option value="">— Select new habit —</option>';
+}
+
+function updPlFrom(){
+  const frm=document.getElementById('pl-from'); const to=document.getElementById('pl-to');
+  to.innerHTML='<option value="">— Select new habit —</option>';
+  if(!frm.value)return;
+  const [catId,idxStr]=frm.value.split('_'); const idx=parseInt(idxStr);
+  const cat=CATS.find(c=>c.id===catId); const item=cat.items[idx];
+  const pool=NEW_HABIT_POOL[catId]||[];
+  const combined=[...pool];
+  cat.items.forEach((a,k)=>{ if(k!==idx&&!combined.find(x=>x.name===a.name))combined.push(a); });
+  combined.filter(a=>a.co2<=item.co2).forEach(a=>{
+    const opt=document.createElement('option'); opt.value=a.name;
+    opt.textContent=a.name; to.appendChild(opt);
+  });
+}
+
+function collect(){
+  const st=document.querySelector('input[name="st"]:checked');
+  return {
+    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+    name: document.getElementById('s-name').value.trim() || 'Anonymous',
+    nickname: document.getElementById('s-nick').value.trim() || '-',
+    totalCO2: myTotal,
+    status: st ? st.value : '-',
+    totalReduced: calcRed()
+  };
+}
+
+// ── FIREBASE: SUBMIT DATA ──
+async function submitAll(){
+  const btn=document.getElementById('fin-btn'); btn.disabled=true; btn.textContent='Submitting...';
+  const d=collect();
+  const total=calcRed();
+  const frm=document.getElementById('pl-from'); const to=document.getElementById('pl-to');
+  const why=document.getElementById('pl-why').value.trim();
+  const fTxt=frm.selectedIndex>0?frm.options[frm.selectedIndex].text:'...';
+  const tTxt=to.selectedIndex>0?to.options[to.selectedIndex].text:'...';
+  
+  document.getElementById('fin-red').textContent=total.toLocaleString();
+  document.getElementById('fin-pledge').innerHTML=`<strong>✍️ My Carbon Pledge:</strong><br><br>"I will shift from <em style="color:var(--rd)">${fTxt}</em><br>to <em style="color:var(--g2)">${tTxt}</em><br>because <span>${why||'...'}</span>"`;
+  
+  let sheetMsg='';
+  
+  try {
+    // Save to Firestore 'submissions' collection
+    await db.collection("submissions").add(d);
+    sheetMsg='<span style="color:var(--g2)">✅ Data successfully saved to Live Dashboard.</span>';
+  } catch(e) {
+    console.error("Error adding document: ", e);
+    sheetMsg='<span style="color:var(--rd)">⚠️ Unable to save. Please check your internet connection or database rules.</span>';
+  }
+  
+  document.getElementById('fin-sheet').innerHTML=sheetMsg;
+  goPage('p5'); btn.disabled=false; btn.textContent='Finish & Submit ✓';
+}
+
+// ── FIREBASE: REAL-TIME LISTENER FOR DASHBOARD ──
+db.collection("submissions").orderBy("timestamp", "desc").onSnapshot((snapshot) => {
+  const tb = document.getElementById('dash-body');
+  
+  if(snapshot.empty) {
+    tb.innerHTML = '<tr><td colspan="4" style="text-align:center;">No submissions yet. Waiting for students...</td></tr>';
+    return;
+  } 
+  
+  tb.innerHTML = '';
+  let totalClassCO2 = 0;
+  let totalClassRed = 0;
+  let count = 0;
+
+  snapshot.forEach((doc) => {
+    const data = doc.data();
+    totalClassCO2 += data.totalCO2 || 0;
+    totalClassRed += data.totalReduced || 0;
+    count++;
+
+    // Format Status Badge
+    let statusHtml = '';
+    if(data.status === 'within') {
+      statusHtml = '<span class="badge badge-ok">Within</span>';
+    } else if(data.status === 'over') {
+      statusHtml = '<span class="badge badge-ov">Over</span>';
+    } else {
+      statusHtml = '-';
+    }
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${data.name}</strong> <span style="color:var(--c4)">(${data.nickname})</span></td>
+      <td style="color:var(--rd); font-weight:700;">${(data.totalCO2 || 0).toLocaleString()}</td>
+      <td style="color:var(--g2); font-weight:700;">${(data.totalReduced || 0).toLocaleString()}</td>
+      <td>${statusHtml}</td>
+    `;
+    tb.appendChild(tr);
+  });
+
+  // Update Dashboard Aggregates
+  if(count > 0) {
+    const avg = Math.round(totalClassCO2 / count);
+    document.getElementById('dash-avg').textContent = avg.toLocaleString();
+    document.getElementById('dash-total-red').textContent = totalClassRed.toLocaleString();
+  }
+});
+
+buildActTable();
+</script>
+</body>
+</html>
